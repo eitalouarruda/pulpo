@@ -262,7 +262,7 @@ fn set_sidebar_open(app: AppHandle, open: bool) {
     }
 }
 
-/// Barra lateral que se oculta sola (por defecto) o fija.
+/// Barra lateral que se oculta sola o fija (por defecto en instalaciones nuevas).
 #[tauri::command]
 fn sidebar_autohide(app: AppHandle) -> bool {
     !sidebar_pinned(&app)
@@ -799,8 +799,21 @@ pub fn run() {
             let data_dir = app_data_dir(app.handle())?;
             let config_path = services::config_path(&data_dir);
             let settings_path = display::settings_path(&data_dir);
-            let settings = display::load(&settings_path);
-            whats_new::set_first_run(!config_path.exists());
+            let mut settings = display::load(&settings_path);
+            let first_run = !config_path.exists();
+            whats_new::set_first_run(first_run);
+            // Instalación nueva: barra lateral fija. Se guarda ya, porque sin
+            // `sidebar_pinned` en el archivo se toma como "se oculta sola"
+            // (lo que tenían las instalaciones anteriores).
+            if first_run && !settings_path.exists() {
+                settings.sidebar_pinned = true;
+                if let Err(e) = display::save(&settings_path, &settings) {
+                    eprintln!(
+                        "[pulpo] no se pudo guardar {}: {e}",
+                        settings_path.display()
+                    );
+                }
+            }
             let list = services::load(&config_path);
             // En modo benchmark YouTube Music tiene que estar visible: el motor
             // no pinta (ni corre requestAnimationFrame) en webviews ocultos.

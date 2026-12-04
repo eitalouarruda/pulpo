@@ -47,7 +47,8 @@ pub struct Settings {
     /// Botón de Bitwarden y Ctrl+Mayús+L (ver `bitwarden`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub bitwarden: bool,
-    /// Barra lateral fija, sin ocultarse sola (por defecto se oculta).
+    /// Barra lateral fija, sin ocultarse sola. Sin valor se oculta (instalaciones
+    /// anteriores); las nuevas la guardan fija al arrancar por primera vez.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sidebar_pinned: bool,
     /// Túnel WireGuard por app (ver `vpn`).
