@@ -3,7 +3,8 @@ use std::sync::Arc;
 use blocker::Blocker;
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{
-    take_pwstr, SetPermissionStateCompletedHandler, WebResourceRequestedEventHandler,
+    take_pwstr, CallDevToolsProtocolMethodCompletedHandler, SetPermissionStateCompletedHandler,
+    WebResourceRequestedEventHandler,
 };
 use windows::core::{Interface, HSTRING, PWSTR};
 
@@ -36,6 +37,30 @@ pub fn attach(
     if let Some(blocker) = blocker {
         if let Err(e) = unsafe { attach_inner(platform, blocker) } {
             eprintln!("[pulpo] no se pudo enganchar el bloqueo en WebView2: {e}");
+        }
+    }
+    if crate::music::is_youtube_music(url) {
+        // La página debe procesar el aviso también con el controlador oculto.
+        let completed =
+            CallDevToolsProtocolMethodCompletedHandler::create(Box::new(|result, _| {
+                if let Err(e) = result {
+                    eprintln!(
+                        "[pulpo] YouTube Music: no se pudo mantener activa la reproducción: {e}"
+                    );
+                }
+                Ok(())
+            }));
+        let result = unsafe {
+            platform.controller().CoreWebView2().and_then(|webview| {
+                webview.CallDevToolsProtocolMethod(
+                    &HSTRING::from("Emulation.setFocusEmulationEnabled"),
+                    &HSTRING::from(r#"{"enabled":true}"#),
+                    &completed,
+                )
+            })
+        };
+        if let Err(e) = result {
+            eprintln!("[pulpo] {url}: no se pudo mantener activa la reproducción: {e}");
         }
     }
     // La primera carga va después de conceder las notificaciones: la página lee

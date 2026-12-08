@@ -45,12 +45,18 @@ pub struct Snapshot {
 }
 
 /// Sitios con mini reproductor (`music.js` tiene sus selectores).
-const HOSTS: [&str; 2] = ["music.youtube.com", "open.spotify.com"];
+const YOUTUBE_MUSIC_HOST: &str = "music.youtube.com";
+const HOSTS: [&str; 2] = [YOUTUBE_MUSIC_HOST, "open.spotify.com"];
 
 pub fn is_music(url: &str) -> bool {
     url.parse::<tauri::Url>().is_ok_and(|u| {
         u.scheme() == "https" && u.host_str().is_some_and(|host| HOSTS.contains(&host))
     })
+}
+
+pub fn is_youtube_music(url: &str) -> bool {
+    url.parse::<tauri::Url>()
+        .is_ok_and(|u| u.scheme() == "https" && u.host_str() == Some(YOUTUBE_MUSIC_HOST))
 }
 
 impl Player {

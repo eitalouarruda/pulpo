@@ -86,6 +86,18 @@ pub fn attach(
     if let Err(e) = set_theme(webview, theme) {
         eprintln!("[pulpo] {url}: no se pudo fijar el tema: {e}");
     }
+    // Chromium no ejecuta requestAnimationFrame en páginas ocultas. Mantén
+    // activa esta página para que el aviso de inactividad se pueda confirmar
+    // al escuchar música desde otra app de Pulpo.
+    if crate::music::is_youtube_music(url) {
+        if let Err(e) = send_devtools(
+            webview,
+            "Emulation.setFocusEmulationEnabled",
+            serde_json::json!({ "enabled": true }),
+        ) {
+            eprintln!("[pulpo] {url}: no se pudo mantener activa la reproducción: {e}");
+        }
+    }
     #[cfg(target_os = "linux")]
     if let Err(e) = super::enable_drag(webview) {
         eprintln!("[pulpo] {url}: arrastrar y soltar no disponible: {e}");
@@ -170,6 +182,17 @@ fn set_proxy(webview: &Webview, vpn_proxy: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
+fn send_devtools(webview: &Webview, method: &str, params: serde_json::Value) -> Result<(), String> {
+    let message = serde_json::json!({
+        "id": allocate_devtools_message_id().map_err(|e| e.to_string())?,
+        "method": method,
+        "params": params,
+    });
+    webview
+        .send_dev_tools_message(message.to_string().as_bytes())
+        .map_err(|e| e.to_string())
+}
+
 /// El tema que la página ve en `prefers-color-scheme`. Con `Dark` también el
 /// oscurecido automático de Chromium, para las páginas sin tema oscuro propio
 /// (las que ya son oscuras no cambian). Se fija al crear el webview, antes de
@@ -181,22 +204,14 @@ fn set_theme(webview: &Webview, theme: Theme) -> Result<(), String> {
         Theme::Light => "light",
         Theme::Dark => "dark",
     };
-    let send = |method: &str, params: serde_json::Value| {
-        let message = serde_json::json!({
-            "id": allocate_devtools_message_id().map_err(|e| e.to_string())?,
-            "method": method,
-            "params": params,
-        });
-        webview
-            .send_dev_tools_message(message.to_string().as_bytes())
-            .map_err(|e| e.to_string())
-    };
-    send(
+    send_devtools(
+        webview,
         "Emulation.setEmulatedMedia",
         serde_json::json!({ "features": [{ "name": "prefers-color-scheme", "value": value }] }),
     )?;
     if theme == Theme::Dark {
-        send(
+        send_devtools(
+            webview,
             "Emulation.setAutoDarkModeOverride",
             serde_json::json!({ "enabled": true }),
         )?;
