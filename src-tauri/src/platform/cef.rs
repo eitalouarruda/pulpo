@@ -2,8 +2,9 @@
 //! DevTools Protocol: cada petición se pausa, se consulta el motor de Brave y
 //! se continúa o se cancela con `BlockedByClient`.
 
+use std::collections::HashMap;
 use std::sync::mpsc;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use blocker::Blocker;
@@ -101,6 +102,9 @@ pub fn attach(
     #[cfg(target_os = "linux")]
     if let Err(e) = super::enable_drag(webview) {
         eprintln!("[pulpo] {url}: arrastrar y soltar no disponible: {e}");
+    }
+    if let Err(e) = watch_evaluate(webview) {
+        eprintln!("[pulpo] {url}: sin lectura de la página (MCP): {e}");
     }
     if let Err(e) = watch_downloads(webview) {
         eprintln!("[pulpo] {url}: sin progreso de descargas: {e}");
@@ -217,6 +221,64 @@ fn set_theme(webview: &Webview, theme: Theme) -> Result<(), String> {
         )?;
     }
     Ok(())
+}
+
+/// `Runtime.evaluate` pendientes de `evaluate`, por id de mensaje (los ids
+/// son únicos en todos los navegadores: un solo asignador).
+type EvalReply = (bool, Vec<u8>);
+static EVALS: LazyLock<Mutex<HashMap<i32, mpsc::Sender<EvalReply>>>> =
+    LazyLock::new(Mutex::default);
+
+/// Pasa a `evaluate` las respuestas que espera. Corre en el hilo de UI de
+/// CEF: solo saca el canal del mapa y envía.
+fn watch_evaluate(webview: &Webview) -> Result<(), String> {
+    webview
+        .on_dev_tools_protocol(|message| {
+            if let DevToolsProtocol::MethodResult {
+                message_id,
+                success,
+                result,
+            } = message
+            {
+                let waiting = EVALS.lock().unwrap().remove(&message_id);
+                if let Some(tx) = waiting {
+                    let _ = tx.send((success, result));
+                }
+            }
+        })
+        .map_err(|e| e.to_string())
+}
+
+/// Evalúa `expression` en el marco principal de la página (con `await`) y
+/// devuelve el texto al que resuelve. Espera la respuesta como mucho
+/// `timeout`: no se llama desde el hilo principal ni desde el de UI de CEF.
+pub fn evaluate(webview: &Webview, expression: &str, timeout: Duration) -> Result<String, String> {
+    let id = allocate_devtools_message_id().map_err(|e| e.to_string())?;
+    let (tx, rx) = mpsc::channel();
+    EVALS.lock().unwrap().insert(id, tx);
+    let message = serde_json::json!({
+        "id": id,
+        "method": "Runtime.evaluate",
+        "params": {
+            "expression": expression,
+            "returnByValue": true,
+            "awaitPromise": true,
+            "timeout": timeout.as_millis() as u64,
+        },
+    });
+    let reply = webview
+        .send_dev_tools_message(message.to_string().as_bytes())
+        .map_err(|e| e.to_string())
+        .and_then(|()| {
+            rx.recv_timeout(timeout)
+                .map_err(|_| "The page did not answer in time.".to_string())
+        });
+    EVALS.lock().unwrap().remove(&id);
+    let (success, raw) = reply?;
+    if !success {
+        return Err(format!("DevTools error: {}", String::from_utf8_lossy(&raw)));
+    }
+    pulpo_mcp::cdp_value(&raw)
 }
 
 /// Progreso de las descargas de esta app: con `eventsEnabled` Chromium manda

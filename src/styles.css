@@ -3132,3 +3132,49 @@ body.split.pane-tight #home-view {
 #vpn-feedback[hidden] {
   display: none;
 }
+
+.mcp-box,
+#mcp-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#mcp-details[hidden],
+#mcp-error[hidden] {
+  display: none;
+}
+
+.mcp-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.mcp-row .field-label {
+  flex-basis: 100%;
+}
+
+.mcp-row code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: var(--panel);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: all;
+}
+
+#mcp-apps {
+  display: flex;
+  flex-direction: column;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+#mcp-apps label.check {
+  padding: 4px 2px;
+}

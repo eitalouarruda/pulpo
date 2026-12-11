@@ -6,7 +6,7 @@ authors = ["eitalouarruda"]
 edition = "2021"
 
 [workspace]
-members = ["crates/blocker"]
+members = ["crates/blocker", "crates/mcp"]
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
@@ -25,6 +25,8 @@ tauri-build = { version = "=3.0.0-alpha.3", features = [] }
 # Tauri 3 (alpha) porque es el que trae el runtime CEF (Chromium) para Linux.
 tauri = { version = "=3.0.0-alpha.4", features = ["unstable"] }
 tauri-plugin-opener = "=3.0.0-alpha.2"
+# Servidor MCP: Claude lee las apps abiertas (ver `mcp.rs`).
+pulpo-mcp = { path = "crates/mcp" }
 serde.workspace = true
 serde_json.workspace = true
 # Descarga de iconos de los servicios.

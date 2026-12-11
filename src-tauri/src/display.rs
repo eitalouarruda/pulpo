@@ -47,6 +47,9 @@ pub struct Settings {
     /// Botón de Bitwarden y Ctrl+Mayús+L (ver `bitwarden`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub bitwarden: bool,
+    /// Servidor MCP para que Claude lea las apps (ver `mcp`).
+    #[serde(default, skip_serializing_if = "crate::mcp::McpSettings::is_default")]
+    pub mcp: crate::mcp::McpSettings,
     /// Barra lateral fija, sin ocultarse sola. Sin valor se oculta (instalaciones
     /// anteriores); las nuevas la guardan fija al arrancar por primera vez.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

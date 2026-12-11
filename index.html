@@ -170,6 +170,33 @@
             <small data-i18n="manage.vaultHint"></small>
           </span>
         </label>
+        <div class="mcp-box">
+          <label class="check">
+            <input id="mcp-enabled" type="checkbox" />
+            <span>
+              <span data-i18n="manage.mcp"></span>
+              <small data-i18n="manage.mcpHint"></small>
+            </span>
+          </label>
+          <p id="mcp-error" class="error" role="alert" hidden></p>
+          <div id="mcp-details" hidden>
+            <div class="mcp-row">
+              <span class="field-label" data-i18n="mcp.stdio"></span>
+              <code id="mcp-command"></code>
+              <button type="button" class="ghost-btn" id="mcp-copy-command" data-i18n="mcp.copyConfig"></button>
+            </div>
+            <div class="mcp-row">
+              <span class="field-label" data-i18n="mcp.http"></span>
+              <code id="mcp-url"></code>
+              <button type="button" class="ghost-btn" id="mcp-copy-url" data-i18n="mcp.copyUrl"></button>
+              <button type="button" class="ghost-btn" id="mcp-reset" data-i18n="mcp.resetToken"></button>
+            </div>
+            <small class="hint" data-i18n="mcp.httpHint"></small>
+            <span class="field-label" data-i18n="mcp.appsTitle"></span>
+            <div id="mcp-apps"></div>
+            <small class="hint" data-i18n="mcp.appsHint"></small>
+          </div>
+        </div>
         <label class="check">
           <input id="vpn-enabled" type="checkbox" />
           <span>

@@ -1,0 +1,10 @@
+[package]
+name = "pulpo-mcp"
+version = "0.1.0"
+edition = "2021"
+description = "Servidor MCP de Pulpo: deja que un cliente MCP (Claude) lea las apps abiertas"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+getrandom = "0.2"

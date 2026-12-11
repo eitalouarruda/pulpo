@@ -60,6 +60,12 @@ session, and ads are blocked with the same engine and filter lists as Brave.
   Drag the progress bar to seek, or click the artwork or track to open the app.
   It uses the YouTube Music session already open in Pulpo and updates on
   playback changes without polling. It is disabled by default.
+- **Claude can read your chats (MCP).** Turn on *Let Claude read your apps*
+  in Manage apps and, while Pulpo is open, any MCP client (Claude Desktop,
+  Claude Code, a claude.ai connector…) can read your WhatsApp and WhatsApp
+  Business chats and the text of your other apps. Read-only, local, protected
+  by a secret key, and you choose which apps it sees. See
+  [Claude and MCP](#claude-and-mcp).
 
 <p align="center">
   <img src="docs/screenshots/app.png" alt="YouTube Music open in Pulpo, without ads" width="900" />
@@ -110,6 +116,45 @@ They work from the sidebar and also with the focus inside an app.
 - **Removing** an app also deletes its session and data.
 - **Links** that open a new window go to your default browser, except sign-in
   pop-ups, which stay in Pulpo.
+
+## Claude and MCP
+
+Pulpo includes an [MCP](https://modelcontextprotocol.io) server so Claude can
+read what your apps show. It is off by default: enable it in ⚙ → *Let Claude
+read your apps (MCP server)*, and untick there any app Claude shouldn't see.
+
+Tools (all read-only, except that `read_chat` with a chat name clicks that chat
+open in Pulpo, which makes WhatsApp mark it as read):
+
+| Tool | What it does |
+| --- | --- |
+| `list_apps` | Apps in Pulpo: id, name, URL, loaded or not, which one is in front. |
+| `list_chats` | WhatsApp / WhatsApp Business: chats on screen with time, last message and unread count. |
+| `read_chat` | WhatsApp: latest messages of the open chat, or of the chat you name. |
+| `read_app` | Any app: visible text of the current page (optionally of a CSS selector). |
+
+Only what the page has rendered can be read (WhatsApp keeps the recent chats
+and the latest few dozen messages of the open chat), and only while Pulpo is
+open and the app is loaded.
+
+**Claude Desktop / Claude Code (stdio).** *Copy config* in Manage apps copies
+something like this, ready for `claude_desktop_config.json`:
+
+```json
+{ "mcpServers": { "pulpo": { "command": "/path/to/Pulpo.AppImage", "args": ["mcp"] } } }
+```
+
+With Claude Code: `claude mcp add pulpo -- /path/to/Pulpo.AppImage mcp`.
+`pulpo mcp` doesn't open a window: it talks to the running Pulpo (port and key
+from `~/.local/share/com.pulpo.app/mcp.json`) and, if Pulpo is closed, its
+tools say so. If an update renames the AppImage, update the path.
+
+**HTTP.** The server listens on `http://127.0.0.1:17345/mcp` (another free port
+if that one is taken) and needs the key, either as `Authorization: Bearer
+<key>` or in the URL, `…/mcp/<key>` (*Copy URL*). It only accepts connections
+from this computer: a claude.ai custom connector can only reach it through a
+tunnel (Cloudflare Tunnel, Tailscale Funnel…). Whoever has that URL can read
+your chats, so keep it private and use *New key* to revoke it.
 
 ## Install
 

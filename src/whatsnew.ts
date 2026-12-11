@@ -14,6 +14,20 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: "2026-12-11",
+    items: {
+      en: [
+        "Claude can read your apps: turn on the MCP server in Manage apps and add Pulpo to Claude (Desktop, Code or a connector). While Pulpo is open it reads your WhatsApp and WhatsApp Business chats and the text of your other apps; read-only, and you choose which apps.",
+      ],
+      es: [
+        "Claude puede leer tus apps: activa el servidor MCP en Administrar apps y añade Pulpo a Claude (Desktop, Code o un conector). Con Pulpo abierto lee tus chats de WhatsApp y WhatsApp Business y el texto de tus otras apps; solo lectura, y eliges qué apps.",
+      ],
+      pt: [
+        "O Claude pode ler seus apps: ative o servidor MCP em Gerenciar apps e adicione o Pulpo ao Claude (Desktop, Code ou um conector). Com o Pulpo aberto ele lê suas conversas do WhatsApp e do WhatsApp Business e o texto dos seus outros apps; somente leitura, e você escolhe quais apps.",
+      ],
+    },
+  },
+  {
     id: "2026-11-17",
     items: {
       en: [
