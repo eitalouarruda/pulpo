@@ -221,3 +221,53 @@ fn request_type(context: COREWEBVIEW2_WEB_RESOURCE_CONTEXT) -> &'static str {
         _ => "other",
     }
 }
+
+/// Evalúa `expression` en el marco principal de la página (con `await`, por
+/// `Runtime.evaluate` del DevTools Protocol, como en Linux) y devuelve el texto
+/// al que resuelve. `with_webview` y la respuesta llegan en el hilo principal:
+/// se espera aquí como mucho `timeout`, así que no se llama desde él.
+pub fn evaluate(
+    webview: &tauri::Webview,
+    expression: &str,
+    timeout: std::time::Duration,
+) -> Result<String, String> {
+    let (tx, rx) = std::sync::mpsc::channel::<Result<String, String>>();
+    let params = serde_json::json!({
+        "expression": expression,
+        "returnByValue": true,
+        "awaitPromise": true,
+        "timeout": timeout.as_millis() as u64,
+    })
+    .to_string();
+    webview
+        .with_webview(move |platform| {
+            let Some(platform) = platform.downcast_ref::<tauri_runtime_wry::Webview>() else {
+                let _ = tx.send(Err("WebView2 not available".into()));
+                return;
+            };
+            let done = tx.clone();
+            let completed = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(
+                move |result, json| {
+                    let _ = done.send(result.map(|()| json).map_err(|e| e.to_string()));
+                    Ok(())
+                },
+            ));
+            let called = unsafe {
+                platform.controller().CoreWebView2().and_then(|webview| {
+                    webview.CallDevToolsProtocolMethod(
+                        &HSTRING::from("Runtime.evaluate"),
+                        &HSTRING::from(params),
+                        &completed,
+                    )
+                })
+            };
+            if let Err(e) = called {
+                let _ = tx.send(Err(e.to_string()));
+            }
+        })
+        .map_err(|e| e.to_string())?;
+    let json = rx
+        .recv_timeout(timeout)
+        .map_err(|_| "The page did not answer in time.".to_string())??;
+    pulpo_mcp::cdp_value(json.as_bytes())
+}

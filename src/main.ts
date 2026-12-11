@@ -2954,6 +2954,110 @@ vaultEnabledBox.addEventListener("change", () =>
 showVaultEnabled(await invoke<boolean>("bw_enabled"));
 await listen<boolean>("bw-enabled", ({ payload }) => showVaultEnabled(payload));
 
+// ---------------------------------------------------------------- MCP
+
+/// Servidor MCP para que Claude lea las apps (como `mcp::Status`).
+interface McpStatus {
+  enabled: boolean;
+  running: boolean;
+  error: string | null;
+  /// Con la clave en la ruta: no se muestra, solo se copia.
+  url: string | null;
+  /// Ejecutable para el transporte stdio (`<command> mcp`).
+  command: string;
+  /// Apps que Claude no ve.
+  hidden: string[];
+}
+
+const mcp = {
+  enabled: $<HTMLInputElement>("#mcp-enabled"),
+  details: $("#mcp-details"),
+  error: $("#mcp-error"),
+  command: $("#mcp-command"),
+  url: $("#mcp-url"),
+  copyCommand: $<HTMLButtonElement>("#mcp-copy-command"),
+  copyUrl: $<HTMLButtonElement>("#mcp-copy-url"),
+  reset: $<HTMLButtonElement>("#mcp-reset"),
+  apps: $("#mcp-apps"),
+};
+let mcpStatus: McpStatus | null = null;
+
+function renderMcp() {
+  const status = mcpStatus;
+  if (!status) return;
+  mcp.enabled.checked = status.enabled;
+  mcp.details.hidden = !status.enabled || !status.running;
+  mcp.error.hidden = !status.error;
+  mcp.error.textContent = status.error ? t("mcp.error", { error: status.error }) : "";
+  mcp.command.textContent = `${status.command} mcp`;
+  mcp.url.textContent = status.url ? status.url.replace(/\/mcp\/.*$/, "/mcp/••••••") : t("mcp.starting");
+  mcp.copyUrl.disabled = !status.url;
+  const hidden = new Set(status.hidden);
+  mcp.apps.replaceChildren(
+    ...services
+      .filter((s) => s.enabled)
+      .map((s) => {
+        const label = document.createElement("label");
+        label.className = "check";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = !hidden.has(s.id);
+        box.addEventListener("change", () => {
+          invoke<McpStatus>("mcp_set_hidden", { id: s.id, hidden: !box.checked })
+            .then(setMcpStatus)
+            .catch((e) => {
+              console.error(e);
+              renderMcp();
+            });
+        });
+        const name = document.createElement("span");
+        name.textContent = s.name;
+        label.append(box, name);
+        return label;
+      }),
+  );
+}
+
+function setMcpStatus(status: McpStatus) {
+  mcpStatus = status;
+  renderMcp();
+}
+
+async function copyMcp(button: HTMLButtonElement, text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    console.error(e);
+    return;
+  }
+  const key = button.dataset.i18n as MessageKey;
+  button.textContent = t("mcp.copied");
+  setTimeout(() => (button.textContent = t(key)), 1500);
+}
+
+mcp.enabled.addEventListener("change", () => {
+  invoke<McpStatus>("mcp_set_enabled", { enabled: mcp.enabled.checked })
+    .then(setMcpStatus)
+    .catch((e) => {
+      console.error(e);
+      renderMcp();
+    });
+});
+mcp.copyCommand.addEventListener("click", () => {
+  if (!mcpStatus) return;
+  const config = { mcpServers: { pulpo: { command: mcpStatus.command, args: ["mcp"] } } };
+  void copyMcp(mcp.copyCommand, JSON.stringify(config, null, 2));
+});
+mcp.copyUrl.addEventListener("click", () => {
+  if (mcpStatus?.url) void copyMcp(mcp.copyUrl, mcpStatus.url);
+});
+mcp.reset.addEventListener("click", () => {
+  invoke<McpStatus>("mcp_reset_token").then(setMcpStatus).catch(console.error);
+});
+await listen<McpStatus>("mcp-changed", ({ payload }) => setMcpStatus(payload));
+await listen<Service[]>("services-changed", () => renderMcp());
+setMcpStatus(await invoke<McpStatus>("mcp_status"));
+
 // ---------------------------------------------------------------- VPN
 
 interface VpnProfileSummary {

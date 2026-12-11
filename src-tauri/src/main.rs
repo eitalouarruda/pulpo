@@ -8,5 +8,10 @@
     tauri_runtime_cef::cef_entry_point
 )]
 fn main() {
+    // `pulpo mcp`: lo lanza un cliente MCP (Claude) para hablar por stdio con
+    // la instancia abierta; no abre ninguna ventana.
+    if std::env::args().nth(1).as_deref() == Some("mcp") {
+        return pulpo_lib::run_mcp_bridge();
+    }
     pulpo_lib::run()
 }

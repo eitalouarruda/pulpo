@@ -9,6 +9,7 @@ mod downloads;
 mod file_drop;
 mod icons;
 mod links;
+mod mcp;
 mod music;
 mod platform;
 mod popups;
@@ -729,6 +730,11 @@ fn set_overlay(app: AppHandle, open: bool) {
     layout(&app);
 }
 
+/// `pulpo mcp`: puente stdio del servidor MCP, sin abrir la app (ver `mcp`).
+pub fn run_mcp_bridge() {
+    mcp::run_bridge()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Instancia de pruebas (`./dev.sh --test`): datos y caché aparte, para
@@ -852,6 +858,7 @@ pub fn run() {
             app.manage(bitwarden::Vault::default());
             app.manage(ci::Ci::default());
             app.manage(vpn::Vpn::default());
+            app.manage(mcp::Mcp::new(&data_dir));
             ci::watch(app.handle());
 
             let window = WindowBuilder::new(app, "main")
@@ -938,6 +945,7 @@ pub fn run() {
                     }
                 }
                 update_zoom(&handle, true);
+                mcp::apply(&handle);
                 vpn::init_settings(&handle);
                 vpn::start_if_needed(&handle);
                 // Los servicios sin bloqueo no esperan a las listas.
@@ -954,6 +962,10 @@ pub fn run() {
             music::music_get,
             music::music_set_enabled,
             music::music_control,
+            mcp::mcp_status,
+            mcp::mcp_set_enabled,
+            mcp::mcp_set_hidden,
+            mcp::mcp_reset_token,
             list_services,
             catalog,
             blocker_status,
