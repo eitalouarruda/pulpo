@@ -739,6 +739,8 @@ pub fn run() {
         std::env::set_var("XDG_DATA_HOME", home.join("data"));
         std::env::set_var("XDG_CACHE_HOME", home.join("cache"));
     }
+    #[cfg(target_os = "linux")]
+    display::ignore_gdk_scale();
     let builder = tauri::Builder::default();
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     let builder = builder.runtime({

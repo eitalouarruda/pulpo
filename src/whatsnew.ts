@@ -14,6 +14,14 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: "2026-12-14",
+    items: {
+      en: ["Linux (Hyprland/Omarchy): the sidebar no longer takes double the width, leaving an empty gap before the app."],
+      es: ["Linux (Hyprland/Omarchy): la barra lateral ya no ocupa el doble de ancho, dejando un hueco vacío antes de la app."],
+      pt: ["Linux (Hyprland/Omarchy): a barra lateral não ocupa mais o dobro da largura, deixando um espaço vazio antes do app."],
+    },
+  },
+  {
     id: "2026-11-17",
     items: {
       en: [

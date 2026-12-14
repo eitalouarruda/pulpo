@@ -126,6 +126,20 @@ pub fn auto_zoom(monitor: &str) -> f64 {
     1.0
 }
 
+/// Con Hyprland y `xwayland:force_zero_scaling`, Pulpo escala solo con su
+/// zoom (`auto_zoom`). Omarchy exporta `GDK_SCALE=2` a toda la sesión: GTK lo
+/// toma como factor de escala de la ventana X11 y las posiciones/tamaños
+/// lógicos de los webviews se multiplicaban por 2 encima del zoom (barra
+/// lateral con el doble de ancho, apps desplazadas). Hay que llamarlo antes
+/// de iniciar GTK.
+#[cfg(target_os = "linux")]
+pub fn ignore_gdk_scale() {
+    if hyprland::xwayland_zero_scaling() {
+        std::env::set_var("GDK_SCALE", "1");
+        std::env::remove_var("GDK_DPI_SCALE");
+    }
+}
+
 /// Pide al compositor el foco para la ventana de Pulpo (y que cambie al
 /// escritorio donde está). Solo hace algo con Hyprland.
 #[cfg(target_os = "linux")]
@@ -292,12 +306,17 @@ mod hyprland {
         }
     }
 
+    /// Si Hyprland deja sin escalar las apps X11 (`xwayland:force_zero_scaling`).
+    pub fn xwayland_zero_scaling() -> bool {
+        request("j/getoption xwayland:force_zero_scaling")
+            .and_then(|r| serde_json::from_slice::<BoolOption>(&r).ok())
+            .is_some_and(|o| o.enabled())
+    }
+
     /// Escala de `monitor` si Hyprland no escala las apps X11
     /// (`xwayland:force_zero_scaling`); si las escala él, no hay que hacer nada.
     pub fn xwayland_unscaled_monitor_scale(monitor: &str) -> Option<f64> {
-        let option: BoolOption =
-            serde_json::from_slice(&request("j/getoption xwayland:force_zero_scaling")?).ok()?;
-        if !option.enabled() {
+        if !xwayland_zero_scaling() {
             return None;
         }
         let monitors: Vec<Monitor> = serde_json::from_slice(&request("j/monitors")?).ok()?;
